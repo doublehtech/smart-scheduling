@@ -13,8 +13,8 @@
 const path = require("path");
 
 const ROOT = __dirname;
-const PHP = process.env.PHP_BINARY || "C:\\php83\\php.exe";
-const WEB_PORT = process.env.WEB_PORT || "8088";
+const PHP = process.env.PHP_BINARY || "C:\\tools\\php83\\php.exe";
+const WEB_PORT = process.env.WEB_PORT || "8081";
 const BACKEND_URL = process.env.BACKEND_URL || "http://127.0.0.1:8000";
 
 const fs = require("fs");
