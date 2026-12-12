@@ -31,6 +31,25 @@ function Assert-Cmd([string]$Name) {
   return $c.Source
 }
 
+# PHP may print "Module already loaded" to stderr; PS Stop mode treats that as a terminating error.
+function Invoke-PhpArtisan {
+  param(
+    [Parameter(Mandatory = $true)][string]$Php,
+    [Parameter(Mandatory = $true)][string[]]$ArtisanArgs,
+    [string]$FailMessage = "artisan failed"
+  )
+  $prev = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  & $Php @ArtisanArgs 2>&1 | ForEach-Object {
+    $line = "$_"
+    if ($line -match '^\s*PHP Warning:') { return }
+    Write-Host $line
+  }
+  $code = $LASTEXITCODE
+  $ErrorActionPreference = $prev
+  if ($code -ne 0) { throw $FailMessage }
+}
+
 Write-Host "==> Root: $Root"
 Write-Host "==> Mode: native Windows (PM2), no Docker"
 
@@ -69,12 +88,11 @@ composer install --no-dev --optimize-autoloader --no-interaction
 if ($LASTEXITCODE -ne 0) { throw "composer install failed" }
 
 Write-Host "==> laravel migrate + cache"
-& $PHP artisan migrate --force
-if ($LASTEXITCODE -ne 0) { throw "artisan migrate failed" }
-& $PHP artisan storage:link 2>$null
-& $PHP artisan config:cache
-& $PHP artisan route:cache
-& $PHP artisan view:cache
+Invoke-PhpArtisan -Php $PHP -ArtisanArgs @("artisan", "migrate", "--force") -FailMessage "artisan migrate failed"
+Invoke-PhpArtisan -Php $PHP -ArtisanArgs @("artisan", "storage:link") -FailMessage "artisan storage:link failed"
+Invoke-PhpArtisan -Php $PHP -ArtisanArgs @("artisan", "config:cache") -FailMessage "artisan config:cache failed"
+Invoke-PhpArtisan -Php $PHP -ArtisanArgs @("artisan", "route:cache") -FailMessage "artisan route:cache failed"
+Invoke-PhpArtisan -Php $PHP -ArtisanArgs @("artisan", "view:cache") -FailMessage "artisan view:cache failed"
 Pop-Location
 
 # --- Frontend build (VITE_API_URL=/api → cùng origin với gateway) ---
