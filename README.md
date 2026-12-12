@@ -155,7 +155,7 @@ Có bốn cách, tùy mục đích:
 | Chạy nhanh trên Windows | http://localhost:5173 | MySQL trên máy | Đã làm xong phần [Cài đặt](#cài-đặt) |
 | Docker | http://localhost:8080 | Bộ dữ liệu kiểm thử, tách riêng | Docker Desktop |
 | Firebase + đường hầm | `https://<project-id>.web.app` | Như Docker | Docker, Firebase CLI, `cloudflared` |
-| VPS + GitHub Actions | `http://<IP-VPS>:8088` (cổng tự chọn) | Volume Docker trên server | VPS Windows self-hosted (cùng Klear), Docker Desktop |
+| VPS + GitHub Actions | `http://<IP-VPS>:8088` (cổng tự chọn) | MySQL trên VPS (DB riêng) | VPS Windows self-hosted (cùng Klear), PM2 — **không Docker** |
 
 ### Chạy nhanh trên Windows
 
@@ -200,7 +200,7 @@ docker compose exec backend php artisan tinker --execute="DB::table('tai_khoans'
 
 ### Deploy VPS bằng GitHub Actions
 
-VPS **Windows** (cùng máy Klear nhưng **tách biệt**): runner **mới** + label `smart-scheduling`, thư mục `C:\smart-scheduling`, cổng riêng (vd `8088`). Không SSH, không đụng PM2/IIS Klear.
+VPS **Windows** (cùng máy Klear nhưng **tách biệt**): runner **mới** + label `smart-scheduling`, thư mục `C:\smart-scheduling`, cổng riêng (vd `8088`), process PM2 `ss-*`. **Không Docker**, không SSH, không đụng process/PM2/IIS Klear.
 
 **Checklist đầy đủ từng bước:** [`docs/VPS_CHECKLIST.md`](docs/VPS_CHECKLIST.md)
 
@@ -211,17 +211,20 @@ Tóm tắt:
 | Runner | `C:\actions-runner-smart-scheduling` + label `smart-scheduling` |
 | App | `C:\smart-scheduling` |
 | Workflow | `runs-on: [self-hosted, Windows, smart-scheduling]` |
+| Runtime | PHP + Node + Python + MySQL + PM2 (`ecosystem.config.cjs`) |
 | Deploy tay | [`scripts/deploy-vps.ps1`](scripts/deploy-vps.ps1) |
 
 ```powershell
 # Một lần trên VPS (chi tiết trong checklist)
 mkdir C:\smart-scheduling -Force
 # Đăng ký runner MỚI với --labels smart-scheduling (đừng dùng runner Klear)
-# Tạo C:\smart-scheduling\.env từ .env.example (WEB_PORT=8088)
+# Tạo .env (WEB_PORT=8088) + Be_tao_lich\.env (DB smart_scheduling)
+# CREATE DATABASE smart_scheduling ...
 New-NetFirewallRule -DisplayName "Smart Scheduling Web 8088" -Direction Inbound -Protocol TCP -LocalPort 8088 -Action Allow
+powershell -ExecutionPolicy Bypass -File .\scripts\deploy-vps.ps1
 ```
 
-Push `main` hoặc **Actions → Deploy VPS → Run workflow**.
+Push `main` hoặc **Actions → Deploy VPS → Run workflow**. Chỉ `pm2 stop/delete` tên `ss-*` — **không** `pm2 kill`.
 
 ### Chạy thủ công từng dịch vụ
 
@@ -311,7 +314,7 @@ Script mở đường hầm `cloudflared` cho cả giao diện và backend, in r
 
 ## Cấu hình (.env)
 
-Docker / VPS: copy [`.env.example`](.env.example) thành `.env` ở **thư mục gốc** (`WEB_PORT`, `APP_URL`, `DOCKER_DB_PASSWORD`). Không commit file `.env`.
+VPS native: copy [`.env.example`](.env.example) thành `.env` ở **thư mục gốc** (`WEB_PORT`, `APP_URL`, `PHP_BINARY`) và cấu hình `Be_tao_lich/.env` (MySQL DB riêng). Không commit file `.env`.
 
 `Be_tao_lich/.env` (các khóa quan trọng khi chạy không Docker):
 
@@ -426,12 +429,13 @@ scheduling-service/      FastAPI + OR-Tools
 ai-service/              FastAPI + Gemini
 chatbot/                 chatbot độc lập (chưa nối vào hệ thống)
 postman/                 collection và environment test API
-docker-compose.yml       chạy cả hệ thống bằng Docker (local)
-docker-compose.prod.yml  override VPS (bind 0.0.0.0, APP_URL)
-.github/workflows/       GitHub Actions (deploy VPS)
-chay-demo.cmd            bật nhanh các dịch vụ trên Windows
+docker-compose.yml       chạy bằng Docker (local, tùy chọn)
+docker-compose.prod.yml  override Docker prod (không dùng trên VPS native)
+ecosystem.config.cjs     PM2 process ss-* trên VPS Windows
+.github/workflows/       GitHub Actions (deploy VPS native)
+chay-demo.cmd            bật nhanh các dịch vụ trên Windows (dev)
 database/                dữ liệu mẫu (smart_scheduling_19_11.sql)
-scripts/                 tiện ích + deploy-vps.ps1 (VPS Windows)
+scripts/                 tiện ích + deploy-vps.ps1 + serve-web.mjs
 ```
 
 ---
