@@ -1,0 +1,27 @@
+# Override cho VPS / production.
+# Dùng: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Biến lấy từ file .env ở thư mục gốc trên server (không commit):
+#   WEB_PORT, DOCKER_DB_PASSWORD, APP_URL
+
+services:
+  backend:
+    environment:
+      APP_URL: ${APP_URL:-http://localhost}
+      FRONTEND_URL: ${APP_URL:-http://localhost}
+      APP_DEBUG: "false"
+
+  queue:
+    environment:
+      APP_URL: ${APP_URL:-http://localhost}
+      FRONTEND_URL: ${APP_URL:-http://localhost}
+
+  scheduler:
+    environment:
+      APP_URL: ${APP_URL:-http://localhost}
+      FRONTEND_URL: ${APP_URL:-http://localhost}
+
+  web:
+    # Thay ports local (127.0.0.1) — cần Compose >= 2.24
+    ports: !override
+      - "0.0.0.0:${WEB_PORT:-80}:80"

@@ -1,0 +1,10 @@
+node_modules
+dist
+.env.tunnel
+_to_delete
+scratch
+tests
+docs
+postman
+*.xlsx
+*.log

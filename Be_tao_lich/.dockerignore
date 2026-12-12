@@ -1,0 +1,19 @@
+# Không đưa bí mật, dữ liệu thật và file thừa vào image
+.env
+.env.*
+vendor
+node_modules
+tests
+storage
+bootstrap/cache/*.php
+bootstrap/cache/*.tmp
+database/*.sql
+database/*.sqlite
+database/sql
+database/*.md
+database.zip
+smart_scheduling
+*.bat
+*.mjs
+*.log
+.phpunit*

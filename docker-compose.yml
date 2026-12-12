@@ -1,0 +1,123 @@
+# Smart Scheduling chạy bằng Docker. Xem README.md.
+# Database ở đây là bản RIÊNG trong Docker, không đụng MySQL cài trên máy.
+name: ss-final   # tên riêng, tránh trùng bản smart-scheduling cũ trên máy
+
+x-backend: &backend
+  image: ss-final-backend
+  # GEMINI_API_KEY và AI_SERVICE_KEY đọc lúc chạy, không đóng vào image
+  env_file:
+    - path: ./ai-service/.env
+      required: false
+  environment: &backend-env
+    APP_NAME: Smart Scheduling
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_URL: http://localhost:${WEB_PORT:-8080}
+    FRONTEND_URL: http://localhost:${WEB_PORT:-8080}
+    APP_TIMEZONE: Asia/Ho_Chi_Minh
+    TZ: Asia/Ho_Chi_Minh
+    LOG_CHANNEL: stderr
+    DB_CONNECTION: mysql
+    DB_HOST: mysql
+    DB_PORT: "3306"
+    DB_DATABASE: smart_scheduling
+    DB_USERNAME: root
+    DB_PASSWORD: ${DOCKER_DB_PASSWORD:-docker_local_only}
+    CACHE_STORE: database
+    SESSION_DRIVER: database
+    QUEUE_CONNECTION: database
+    MAIL_MAILER: log        # không gửi email thật
+    PYTHON_SCHEDULING_URL: http://scheduling:8010/api/v1/xep-lich
+    AI_SERVICE_URL: http://ai:8003
+
+services:
+  mysql:
+    image: mysql:8.0
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DOCKER_DB_PASSWORD:-docker_local_only}
+      MYSQL_DATABASE: smart_scheduling
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - db_data:/var/lib/mysql
+      # Chỉ nạp ở lần chạy đầu (khi volume còn trống)
+      - ${SEED_SQL:-./Be_tao_lich/database/smart_scheduling_test_full.sql}:/docker-entrypoint-initdb.d/01-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    restart: unless-stopped
+
+  backend:
+    <<: *backend
+    build: ./Be_tao_lich
+    environment:
+      <<: *backend-env
+      APP_ROLE: web
+    volumes:
+      - app_storage:/var/www/html/storage
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost/up"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+    restart: unless-stopped
+
+  queue:
+    <<: *backend
+    command: runuser -u www-data -- php artisan queue:work --tries=3 --sleep=3 --timeout=90
+    volumes:
+      - app_storage:/var/www/html/storage
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  scheduler:
+    <<: *backend
+    command: runuser -u www-data -- php artisan schedule:work
+    volumes:
+      - app_storage:/var/www/html/storage
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  scheduling:
+    build: ./scheduling-service
+    restart: unless-stopped
+
+  ai:
+    build: ./ai-service
+    env_file:
+      - path: ./ai-service/.env
+        required: false
+    environment:
+      AI_HOST: 0.0.0.0
+      AI_PORT: "8003"
+      AI_DB_HOST: mysql
+      AI_DB_PORT: "3306"
+      AI_DB_DATABASE: smart_scheduling
+      AI_DB_USERNAME: root
+      AI_DB_PASSWORD: ${DOCKER_DB_PASSWORD:-docker_local_only}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build: ./smart-scheduling
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  app_storage:

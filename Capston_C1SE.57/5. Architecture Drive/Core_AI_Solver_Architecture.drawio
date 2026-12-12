@@ -1,0 +1,213 @@
+<mxfile host="app.diagrams.net" agent="Antigravity">
+  <diagram id="core-ai-solver" name="Core AI &amp; Solver Architecture">
+    <mxGraphModel dx="1550" dy="937" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="1050" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="pkg_datasource" parent="1" style="shape=folder;tabWidth=200;tabHeight=30;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=10.5;strokeWidth=2;" value="DataSource (MySQL Database)" vertex="1">
+          <mxGeometry height="110" width="480" x="210" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="ds_sched" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10.5;strokeWidth=2;fontStyle=1" value="Scheduling Tables&#xa;(ca_maus, role_tags, nhan_viens,&#xa;nhu_cau_cas, dang_ky, yeu_cau_nghis, rang_buoc)" vertex="1">
+          <mxGeometry height="55" width="215" x="230" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="ds_ai" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10.5;strokeWidth=2;fontStyle=1" value="Assistant Data &amp;amp; Views&#xa;(tai_khoans, lich_lam_viecs,&#xa;cham_congs, ai_* read-only views)" vertex="1">
+          <mxGeometry height="55" width="210" x="460" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_pipeline" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#333333;dashed=1;dashPattern=8 8;strokeWidth=2;verticalAlign=bottom;align=left;spacingLeft=12;spacingBottom=6;fontStyle=1;fontSize=10.5;" value="[Data Engineering, Guardrails &amp;amp; Payload Pipeline]" vertex="1">
+          <mxGeometry height="310" width="670" x="60" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="pkg_ingestion" parent="1" style="shape=folder;tabWidth=150;tabHeight=22;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=10.5;strokeWidth=2;" value="Ingestion (Laravel API)" vertex="1">
+          <mxGeometry height="130" width="210" x="80" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="ing_sched" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10.5;strokeWidth=2;fontStyle=1" value="XepLichController@taoLichTuDong&#xa;POST /api/schedule/auto-generate" vertex="1">
+          <mxGeometry height="40" width="186" x="92" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="ing_chat" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10.5;strokeWidth=2;fontStyle=1" value="ChatbotController@chat&#xa;POST /api/manager/assistant/chat" vertex="1">
+          <mxGeometry height="40" width="186" x="92" y="278" as="geometry" />
+        </mxCell>
+        <mxCell id="pkg_storage" parent="1" style="shape=folder;tabWidth=155;tabHeight=22;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=10.5;strokeWidth=2;" value="Validation &amp;amp; Guardrails" vertex="1">
+          <mxGeometry height="115" width="390" x="320" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="st_raw" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10.5;strokeWidth=2;fontStyle=1" value="Raw DB Query&#xa;(MySQL Fetch)" vertex="1">
+          <mxGeometry height="55" width="105" x="335" y="238" as="geometry" />
+        </mxCell>
+        <mxCell id="st_guard" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10.5;strokeWidth=2;fontStyle=1" value="3 Security Guardrails&#xa;(Salary | PII | Off-topic)&#xa;Reject if violated" vertex="1">
+          <mxGeometry height="55" width="125" x="455" y="238" as="geometry" />
+        </mxCell>
+        <mxCell id="st_clean" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10.5;strokeWidth=2;fontStyle=1" value="Verified Facts&#xa;&amp;amp; Clean Context" vertex="1">
+          <mxGeometry height="55" width="100" x="595" y="238" as="geometry" />
+        </mxCell>
+        <mxCell id="pkg_processing" parent="1" style="shape=folder;tabWidth=195;tabHeight=22;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=10.5;strokeWidth=2;" value="Processing &amp;amp; Feature Transform" vertex="1">
+          <mxGeometry height="110" width="390" x="320" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="proc_sched" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10.5;strokeWidth=2;fontStyle=1" value="layDuLieuXepLich()&#xa;Validate Demands &amp;amp; Availabilities&#xa;Map Shifts, Roles &amp;amp; Constraints" vertex="1">
+          <mxGeometry height="55" width="175" x="335" y="375" as="geometry" />
+        </mxCell>
+        <mxCell id="proc_ai" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10.5;strokeWidth=2;fontStyle=1" value="AiChatbotService&#xa;ChatbotToolRegistry &amp;amp; DataProvider&#xa;Answer Cache + Small-talk" vertex="1">
+          <mxGeometry height="55" width="170" x="525" y="375" as="geometry" />
+        </mxCell>
+        <mxCell id="pkg_portal" parent="1" style="shape=folder;tabWidth=130;tabHeight=22;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=10.5;strokeWidth=2;" value="Web Portal (React)" vertex="1">
+          <mxGeometry height="100" width="210" x="80" y="345" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_desc" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10.5;strokeWidth=2;fontStyle=1" value="Manager Portal&#xa;Gantt Schedule + AssistantPage.jsx&#xa;(Recharts, Tables, Suggestions)" vertex="1">
+          <mxGeometry height="50" width="186" x="92" y="382" as="geometry" />
+        </mxCell>
+        <mxCell id="note_input" parent="1" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;fillColor=#fff2cc;strokeColor=#d6b656;size=18;align=left;verticalAlign=top;spacing=8;fontSize=10.5;strokeWidth=2;fontStyle=1" value="Input Payload &amp;amp; Rules:&#xa;- week_monday, shifts, roles&#xa;- employees, demands&#xa;- availabilities, approved_leaves&#xa;- 9 Hard Rules:&#xa;  No overlap, rest &amp;gt;= 12h,&#xa;  max 40h/wk, max 6 consec. days&#xa;- 3 Soft Rules:&#xa;  Fair hours, weekend balance,&#xa;  prefer staff availability&#xa;- AI Guard:&#xa;  SELECT only, LIMIT 100,&#xa;  No Salary / PII / Off-topic" vertex="1">
+          <mxGeometry height="230" width="230" x="790" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="art_payload" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10.5;fontStyle=1;strokeWidth=2;" value="DuLieuDauVao.json&#xa;(Solver Input Payload)" vertex="1">
+          <mxGeometry height="45" width="160" x="800" y="325" as="geometry" />
+        </mxCell>
+        <mxCell id="art_tools" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10.5;fontStyle=1;strokeWidth=2;" value="Verified Facts &amp;amp;&#xa;Tool Schemas JSON" vertex="1">
+          <mxGeometry height="45" width="160" x="800" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_engines" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#333333;dashed=1;dashPattern=8 8;strokeWidth=2;verticalAlign=bottom;align=left;spacingLeft=12;spacingBottom=6;fontStyle=1;fontSize=10.5;" value="[Core AI &amp;amp; Optimization Engines]" vertex="1">
+          <mxGeometry height="210" width="670" x="60" y="510" as="geometry" />
+        </mxCell>
+        <mxCell id="pkg_solver" parent="1" style="shape=folder;tabWidth=165;tabHeight=22;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=10.5;strokeWidth=2;" value="OR-Tools CP-SAT Solver" vertex="1">
+          <mxGeometry height="150" width="295" x="80" y="535" as="geometry" />
+        </mxCell>
+        <mxCell id="sol_model" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10.5;strokeWidth=2;fontStyle=1" value="BoMayXepLich &amp;amp; MoHinhXepLich&#xa;9 Hard + 3 Soft Constraints" vertex="1">
+          <mxGeometry height="42" width="265" x="95" y="572" as="geometry" />
+        </mxCell>
+        <mxCell id="sol_exec" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10.5;strokeWidth=2;fontStyle=1" value="HTTP POST /api/v1/xep-lich (:8010)&#xa;(or CLI --solve Fallback)" vertex="1">
+          <mxGeometry height="42" width="265" x="95" y="625" as="geometry" />
+        </mxCell>
+        <mxCell id="pkg_ai" parent="1" style="shape=folder;tabWidth=160;tabHeight=22;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=10.5;strokeWidth=2;" value="AI Workforce Assistant" vertex="1">
+          <mxGeometry height="150" width="315" x="395" y="535" as="geometry" />
+        </mxCell>
+        <mxCell id="ai_llm" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10.5;strokeWidth=2;fontStyle=1" value="Gemini 3.1 Flash-Lite&#xa;(/agent-step &amp;amp; /analyze on :8003)" vertex="1">
+          <mxGeometry height="48" width="145" x="410" y="572" as="geometry" />
+        </mxCell>
+        <mxCell id="ai_sql" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10.5;strokeWidth=2;fontStyle=1" value="sql_guard.py&#xa;(ai_reader, LIMIT 100&#xa;for /chat mode)" vertex="1">
+          <mxGeometry height="48" width="130" x="565" y="572" as="geometry" />
+        </mxCell>
+        <mxCell id="ai_fb" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10.5;strokeWidth=2;fontStyle=1" value="Smart Fallback Engine&#xa;formatDatabaseResponse()" vertex="1">
+          <mxGeometry height="40" width="285" x="410" y="628" as="geometry" />
+        </mxCell>
+        <mxCell id="pkg_output" parent="1" style="shape=folder;tabWidth=100;tabHeight=22;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=10.5;strokeWidth=2;" value="Output" vertex="1">
+          <mxGeometry height="110" width="460" x="60" y="760" as="geometry" />
+        </mxCell>
+        <mxCell id="out_1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10.5;fontStyle=1;strokeWidth=2;" value="Optimal Draft &amp;amp;&#xa;Open Shifts" vertex="1">
+          <mxGeometry height="55" width="130" x="78" y="798" as="geometry" />
+        </mxCell>
+        <mxCell id="out_2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10.5;fontStyle=1;strokeWidth=2;" value="Gantt Review &amp;amp;&#xa;Publish + Notify Staff" vertex="1">
+          <mxGeometry height="55" width="135" x="223" y="798" as="geometry" />
+        </mxCell>
+        <mxCell id="out_3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10.5;fontStyle=1;strokeWidth=2;" value="Structured UI Blocks&#xa;(Text, Recharts, Table,&#xa;Suggestions)" vertex="1">
+          <mxGeometry height="55" width="132" x="373" y="798" as="geometry" />
+        </mxCell>
+        <mxCell id="pkg_deploy" parent="1" style="shape=folder;tabWidth=110;tabHeight=22;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=10.5;strokeWidth=2;" value="Deployment" vertex="1">
+          <mxGeometry height="110" width="230" x="610" y="760" as="geometry" />
+        </mxCell>
+        <mxCell id="dep_fast" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10.5;fontStyle=1;fontColor=#009688;strokeWidth=2;" value="FastAPI Microservices&#xa;scheduling-service (:8010)&#xa;ai-service (:8003)" vertex="1">
+          <mxGeometry height="58" width="194" x="628" y="796" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="ds_sched" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#666666;strokeWidth=2;fontSize=10.5;fontStyle=1" target="ing_sched">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="ds_ai" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#666666;strokeWidth=2;fontSize=10.5;fontStyle=1" target="st_raw">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="565" y="150" />
+              <mxPoint x="387.5" y="150" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="ing_sched" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#666666;strokeWidth=2;fontSize=10.5;fontStyle=1" target="proc_sched">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="300" y="250" />
+              <mxPoint x="300" y="402.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="ing_chat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#666666;strokeWidth=2;fontSize=10.5;fontStyle=1" target="st_guard">
+          <mxGeometry relative="1" x="-0.0017" as="geometry">
+            <Array as="points">
+              <mxPoint x="310" y="298" />
+              <mxPoint x="310" y="320" />
+              <mxPoint x="517.5" y="320" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="st_raw" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#666666;strokeWidth=2;fontSize=10.5;fontStyle=1" target="st_guard">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="st_guard" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#666666;strokeWidth=2;fontSize=10.5;fontStyle=1" target="st_clean">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="st_clean" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#666666;strokeWidth=2;fontSize=10.5;fontStyle=1" target="proc_ai">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_note" edge="1" parent="1" source="st_clean" style="endArrow=none;dashed=1;dashPattern=2 3;strokeColor=#666666;html=1;strokeWidth=2;fontSize=10.5;fontStyle=1" target="note_input">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="proc_sched" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#666666;strokeWidth=2;fontSize=10.5;fontStyle=1" target="art_payload">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="422.5" y="330" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="proc_ai" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#666666;strokeWidth=2;fontSize=10.5;fontStyle=1" target="art_tools">
+          <mxGeometry relative="1" x="-0.1242" as="geometry">
+            <Array as="points">
+              <mxPoint x="640" y="460" />
+              <mxPoint x="747.5" y="460" />
+              <mxPoint x="747.5" y="412.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="proc_sched" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#666666;strokeWidth=2;fontSize=10.5;fontStyle=1" target="sol_model">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" edge="1" parent="1" source="proc_ai" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#666666;strokeWidth=2;fontSize=10.5;fontStyle=1" target="ai_llm">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" edge="1" parent="1" source="sol_exec" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#666666;strokeWidth=2;fontSize=10.5;fontStyle=1" target="out_1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" edge="1" parent="1" source="out_1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#666666;strokeWidth=2;fontSize=10.5;fontStyle=1" target="out_2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" edge="1" parent="1" source="ai_llm" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#666666;strokeWidth=2;fontSize=10.5;fontStyle=1" target="out_3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="400" y="596" />
+              <mxPoint x="400" y="760" />
+              <mxPoint x="439" y="760" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e15" edge="1" parent="1" source="ai_fb" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#666666;strokeWidth=2;fontSize=10.5;fontStyle=1" target="out_3">
+          <mxGeometry relative="1" x="0.2675" as="geometry">
+            <Array as="points">
+              <mxPoint x="552.5" y="733" />
+              <mxPoint x="490" y="733" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e16" edge="1" parent="1" source="art_payload" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#666666;strokeWidth=2;fontSize=10.5;fontStyle=1" target="dep_fast">
+          <mxGeometry relative="1" x="0.2398" as="geometry">
+            <Array as="points">
+              <mxPoint x="980" y="347.5" />
+              <mxPoint x="980" y="825" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e17" edge="1" parent="1" source="art_tools" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#666666;strokeWidth=2;fontSize=10.5;fontStyle=1" target="dep_fast">
+          <mxGeometry relative="1" x="0.1193" as="geometry">
+            <Array as="points">
+              <mxPoint x="880" y="615.5" />
+              <mxPoint x="780" y="615.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e18" edge="1" parent="1" source="pkg_output" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#666666;strokeWidth=2;fontSize=10.5;fontStyle=1" target="pkg_deploy">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

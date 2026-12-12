@@ -1,0 +1,102 @@
+# Deploy lên VPS Windows — runner RIÊNG (label smart-scheduling).
+# Không dùng runner Klear. Checklist: docs/VPS_CHECKLIST.md
+
+name: Deploy VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-smart-scheduling
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Self-hosted Windows deploy
+    # Chỉ runner mới có label này — tránh job nhảy sang runner Klear
+    runs-on: [self-hosted, Windows, smart-scheduling]
+    timeout-minutes: 45
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Sync repo and docker compose up
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $workspace = "${{ github.workspace }}"
+
+          # Cùng kiểu đường dẫn với Klear (C:\klear-money-api, …)
+          $TARGET_DIR = "C:\smart-scheduling"
+
+          Write-Host "==> Branch : ${{ github.ref_name }}"
+          Write-Host "==> Commit : ${{ github.sha }}"
+          Write-Host "==> Target : $TARGET_DIR"
+
+          if (-not (Test-Path $TARGET_DIR)) {
+            New-Item -ItemType Directory -Path $TARGET_DIR | Out-Null
+            Write-Host "==> Created $TARGET_DIR (nhớ tạo .env trên VPS trước lần chạy Docker đầu)"
+          }
+
+          Write-Host "==> Sync code -> $TARGET_DIR (giữ secrets trên VPS: .env*)"
+          # /MIR đồng bộ; không đụng .env / volume Docker / thư viện local
+          robocopy $workspace $TARGET_DIR `
+            /MIR /NFL /NDL /NJH /NJS `
+            /XD .git node_modules vendor venv .venv Capston_C1SE.57 `
+               "Be_tao_lich\vendor" "Be_tao_lich\node_modules" `
+               "smart-scheduling\node_modules" "scheduling-service\venv" `
+               "ai-service\.venv" "chatbot\.venv" `
+            /XF .env ".env.*" "*.log" ".deploy-meta.json"
+
+          if ($LASTEXITCODE -ge 8) { throw "robocopy failed: exit $LASTEXITCODE" }
+          Write-Host "==> Sync OK (robocopy exit $LASTEXITCODE)"
+
+          Set-Location $TARGET_DIR
+
+          if (-not (Test-Path (Join-Path $TARGET_DIR ".env"))) {
+            throw "Thiếu $TARGET_DIR\.env — copy từ .env.example trên VPS rồi điền WEB_PORT, APP_URL, DOCKER_DB_PASSWORD"
+          }
+
+          $docker = Get-Command docker -ErrorAction SilentlyContinue
+          if (-not $docker) {
+            throw "Không tìm thấy docker trong PATH của user chạy actions-runner. Cài Docker Desktop và restart runner."
+          }
+
+          Write-Host "==> docker compose up -d --build (prod override)"
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+          if ($LASTEXITCODE -ne 0) { throw "docker compose up failed: exit $LASTEXITCODE" }
+
+          Write-Host "==> Chờ backend healthy (tối đa ~3 phút)"
+          $deadline = (Get-Date).AddMinutes(3)
+          $healthy = $false
+          while ((Get-Date) -lt $deadline) {
+            $cid = (docker compose -f docker-compose.yml -f docker-compose.prod.yml ps -q backend 2>$null)
+            if ($cid) {
+              $health = (docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' $cid 2>$null)
+              Write-Host "  backend: $health"
+              if ($health -eq "healthy") { $healthy = $true; break }
+            } else {
+              Write-Host "  chưa có container backend"
+            }
+            Start-Sleep -Seconds 5
+          }
+
+          if (-not $healthy) {
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml logs --tail=80 backend
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
+            throw "Backend không healthy kịp"
+          }
+
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
+
+          $meta = @{
+            deployedAt = (Get-Date).ToUniversalTime().ToString("o")
+            branch = "${{ github.ref_name }}"
+            commit = "${{ github.sha }}"
+            targetDir = $TARGET_DIR
+          } | ConvertTo-Json
+          Set-Content -Path (Join-Path $TARGET_DIR ".deploy-meta.json") -Value $meta -Encoding UTF8
+
+          Write-Host "==> Deploy completed successfully."
