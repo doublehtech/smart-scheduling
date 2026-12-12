@@ -27,18 +27,18 @@ function Read-DotEnv([string]$Path) {
 
 function Assert-Cmd([string]$Name) {
   $c = Get-Command $Name -ErrorAction SilentlyContinue
-  if (-not $c) { throw "Thiếu lệnh '$Name' trong PATH. Cài rồi mở lại shell / restart runner." }
+  if (-not $c) { throw "Command '$Name' not found in PATH. Install it, reopen shell / restart runner." }
   return $c.Source
 }
 
-Write-Host "==> Thư mục: $Root"
-Write-Host "==> Chế độ: native Windows (PM2), không Docker"
+Write-Host "==> Root: $Root"
+Write-Host "==> Mode: native Windows (PM2), no Docker"
 
 if (-not (Test-Path (Join-Path $Root ".env"))) {
-  throw "Thiếu $Root\.env — copy từ .env.example rồi điền WEB_PORT, APP_URL"
+  throw "Missing $Root\.env - copy from .env.example (WEB_PORT, APP_URL)"
 }
 if (-not (Test-Path (Join-Path $Root "Be_tao_lich\.env"))) {
-  throw "Thiếu Be_tao_lich\.env — copy từ Be_tao_lich\.env.example, điền DB_* / APP_KEY / FRONTEND_URL"
+  throw "Missing Be_tao_lich\.env - copy from Be_tao_lich\.env.example (DB_*, APP_KEY, FRONTEND_URL)"
 }
 
 $rootEnv = Read-DotEnv (Join-Path $Root ".env")
@@ -47,7 +47,7 @@ $APP_URL = if ($rootEnv["APP_URL"]) { $rootEnv["APP_URL"] } else { "http://local
 $PHP = if ($rootEnv["PHP_BINARY"]) { $rootEnv["PHP_BINARY"] } else { "C:\php83\php.exe" }
 if (-not (Test-Path $PHP)) {
   $phpCmd = Get-Command php -ErrorAction SilentlyContinue
-  if ($phpCmd) { $PHP = $phpCmd.Source } else { throw "Không tìm thấy PHP ($PHP). Đặt PHP_BINARY trong .env" }
+  if ($phpCmd) { $PHP = $phpCmd.Source } else { throw "PHP not found ($PHP). Set PHP_BINARY in .env" }
 }
 
 Assert-Cmd "node" | Out-Null
@@ -80,13 +80,13 @@ Pop-Location
 # --- Frontend build (VITE_API_URL=/api → cùng origin với gateway) ---
 Write-Host "==> npm ci + build (smart-scheduling)"
 Push-Location (Join-Path $Root "smart-scheduling")
-if (-not (Test-Path "package-lock.json")) { throw "Thiếu smart-scheduling/package-lock.json" }
+if (-not (Test-Path "package-lock.json")) { throw "Missing smart-scheduling/package-lock.json" }
 npm ci
 if ($LASTEXITCODE -ne 0) { throw "npm ci failed" }
 $env:VITE_API_URL = "/api"
 npm run build
 if ($LASTEXITCODE -ne 0) { throw "npm run build failed" }
-if (-not (Test-Path "dist\index.html")) { throw "Build xong nhưng thiếu dist/index.html" }
+if (-not (Test-Path "dist\index.html")) { throw "Build OK but missing dist/index.html" }
 Pop-Location
 
 # --- Python venv (scheduling) ---
@@ -148,7 +148,7 @@ try {
 if ($hasAny) {
   pm2 reload $eco --update-env
   if ($LASTEXITCODE -ne 0) {
-    Write-Host "  reload lỗi — thử delete ss-* rồi start lại"
+    Write-Host "  reload failed - delete ss-* then start again"
     foreach ($n in $ssNames) { pm2 delete $n 2>$null }
     pm2 start $eco
     if ($LASTEXITCODE -ne 0) { throw "pm2 start failed" }
@@ -162,7 +162,7 @@ pm2 save
 pm2 list
 
 # --- Health ---
-Write-Host "==> Chờ web :$WEB_PORT (tối đa ~90s)"
+Write-Host "==> Waiting for web :$WEB_PORT (max ~90s)"
 $deadline = (Get-Date).AddSeconds(90)
 $ok = $false
 while ((Get-Date) -lt $deadline) {
@@ -175,11 +175,11 @@ while ((Get-Date) -lt $deadline) {
 }
 
 if (-not $ok) {
-  Write-Host "Web chưa trả lời. Log gần đây:"
+  Write-Host "Web not responding. Recent logs:"
   pm2 logs ss-web --lines 40 --nostream
   pm2 logs ss-backend --lines 40 --nostream
-  throw "Health check thất bại — mở http://127.0.0.1:$WEB_PORT"
+  throw "Health check failed - open http://127.0.0.1:$WEB_PORT"
 }
 
-Write-Host "==> Deploy xong. Public: $APP_URL"
-Write-Host "    pm2 list  — chỉ restart/delete tên bắt đầu ss- ; không đụng process Klear"
+Write-Host "==> Deploy done. Public: $APP_URL"
+Write-Host "    pm2 list - only restart/delete ss-* names; do not touch Klear processes"

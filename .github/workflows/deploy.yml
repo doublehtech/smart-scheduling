@@ -37,11 +37,11 @@ jobs:
 
           if (-not (Test-Path $TARGET_DIR)) {
             New-Item -ItemType Directory -Path $TARGET_DIR | Out-Null
-            Write-Host "==> Created $TARGET_DIR (nhớ tạo .env + Be_tao_lich\.env trước lần chạy đầu)"
+            Write-Host "==> Created $TARGET_DIR (create .env + Be_tao_lich\.env before first run)"
           }
 
-          Write-Host "==> Sync code -> $TARGET_DIR (giữ secrets trên VPS: .env*)"
-          # /MIR đồng bộ; không đụng .env / vendor / node_modules / venv trên máy
+          Write-Host "==> Sync code -> $TARGET_DIR (keep VPS secrets: .env*)"
+          # /MIR sync; do not touch .env / vendor / node_modules / venv on server
           robocopy $workspace $TARGET_DIR `
             /MIR /NFL /NDL /NJH /NJS `
             /XD .git node_modules vendor venv .venv Capston_C1SE.57 `
@@ -57,16 +57,17 @@ jobs:
 
           Set-Location $TARGET_DIR
 
+          # ASCII-only messages: Vietnamese + em-dash breaks PowerShell on Windows runners (encoding)
           if (-not (Test-Path (Join-Path $TARGET_DIR ".env"))) {
-            throw "Thiếu $TARGET_DIR\.env — copy từ .env.example (WEB_PORT, APP_URL, PHP_BINARY)"
+            throw "Missing $TARGET_DIR\.env - copy from .env.example (WEB_PORT, APP_URL, PHP_BINARY)"
           }
           if (-not (Test-Path (Join-Path $TARGET_DIR "Be_tao_lich\.env"))) {
-            throw "Thiếu $TARGET_DIR\Be_tao_lich\.env — copy từ .env.example, điền DB_* / APP_KEY / FRONTEND_URL=$APP_URL"
+            throw "Missing $TARGET_DIR\Be_tao_lich\.env - copy from .env.example (DB_*, APP_KEY, FRONTEND_URL)"
           }
 
           $pm2 = Get-Command pm2 -ErrorAction SilentlyContinue
           if (-not $pm2) {
-            throw "Không tìm thấy pm2 trong PATH của user chạy actions-runner. Cài: npm i -g pm2"
+            throw "pm2 not found in PATH for the actions-runner user. Install: npm i -g pm2"
           }
 
           Write-Host "==> Native deploy (scripts\deploy-vps.ps1)"
