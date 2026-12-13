@@ -148,8 +148,9 @@ export const updateRoleTag = async (oldRole, newRole) => {
  * 6. Xóa vai trò (có kiểm tra khóa ngoại nhân viên và nhu cầu ca)
  * Endpoint: DELETE /api/role-tags
  */
-export const deleteRoleTag = async (roleName) => {
-  const res = await httpClient.delete("/role-tags", { data: { roleName } });
+export const deleteRoleTag = async (roleName, id = null) => {
+  const url = id != null ? `/role-tags/${id}` : "/role-tags";
+  const res = await httpClient.delete(url, id != null ? undefined : { params: { roleName } });
   if (Array.isArray(res.data?.roles)) {
     return publishRoles(res.data.roles);
   }

@@ -321,6 +321,7 @@ export default function CreatedSchedulePage() {
               days={days}
               pageGridEmployees={pagedItems}
               schedules={schedules}
+              shiftFilter={shiftFilter}
               onOpenShiftModal={handleOpenShiftModal}
             />
           )}

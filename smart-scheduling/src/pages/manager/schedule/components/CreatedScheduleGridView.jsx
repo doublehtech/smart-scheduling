@@ -10,6 +10,7 @@ export default function CreatedScheduleGridView({
   days,
   pageGridEmployees,
   schedules,
+  shiftFilter = "all",
   onOpenShiftModal,
 }) {
   const shiftRows = shiftRowsFromSchedules(schedules);
@@ -90,36 +91,45 @@ export default function CreatedScheduleGridView({
                       </span>
                     </td>
                     {days.map((d) => {
-                      // Tìm ca nhân viên được xếp trong ngày, xét mọi ca của tuần (không cố định sáng/chiều/tối)
-                      const row = shiftRows.find((r) =>
-                        schedules[`${r.id}_${d.id}`]?.assigned?.some((item) => item.id === e.id)
-                      );
-                      const assignedShift = row
-                        ? {
-                            shiftKey: `${row.id}_${d.id}`,
-                            shiftId: row.id,
-                            name: row.shortName || row.name,
-                            start: row.start,
-                            end: row.end,
-                            hours: row.hours,
-                          }
-                        : null;
+                      // Tìm TẤT CẢ ca nhân viên được xếp trong ngày (hỗ trợ làm 2+ ca/ngày)
+                      const matchedRows = shiftRows.filter((r) => {
+                        const cell = schedules[`${r.id}_${d.id}`];
+                        if (!cell?.assigned?.some((item) => item.id === e.id)) return false;
+                        if (shiftFilter !== "all") {
+                          return String(r.id) === String(shiftFilter) || String(cell.caMauId) === String(shiftFilter);
+                        }
+                        return true;
+                      });
 
-                      if (assignedShift) {
+                      const dayShifts = matchedRows.map((row) => ({
+                        shiftKey: `${row.id}_${d.id}`,
+                        shiftId: row.id,
+                        name: row.shortName || row.name,
+                        start: row.start,
+                        end: row.end,
+                        hours: row.hours,
+                      }));
+
+                      dayShifts.forEach((s) => {
                         empShifts += 1;
-                        empHours += assignedShift.hours;
-                      }
+                        empHours += s.hours;
+                      });
 
                       return (
-                        <td key={d.id} className="border-b border-slate-100 p-1">
-                          {assignedShift ? (
-                            <ScheduleShiftCard
-                              shiftId={assignedShift.shiftId}
-                              name={assignedShift.name}
-                              start={assignedShift.start}
-                              end={assignedShift.end}
-                              onClick={() => onOpenShiftModal(assignedShift.shiftKey)}
-                            />
+                        <td key={d.id} className="border-b border-slate-100 p-1 align-top">
+                          {dayShifts.length > 0 ? (
+                            <div className="flex flex-col gap-1">
+                              {dayShifts.map((assignedShift) => (
+                                <ScheduleShiftCard
+                                  key={assignedShift.shiftKey}
+                                  shiftId={assignedShift.shiftId}
+                                  name={assignedShift.name}
+                                  start={assignedShift.start}
+                                  end={assignedShift.end}
+                                  onClick={() => onOpenShiftModal(assignedShift.shiftKey)}
+                                />
+                              ))}
+                            </div>
                           ) : (
                             <EmptyShiftCell />
                           )}

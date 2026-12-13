@@ -126,10 +126,10 @@ export function useShiftConfig() {
     }
   };
 
-  const handleRoleDelete = async (roleName) => {
+  const handleRoleDelete = async (roleName, roleId = null) => {
     setRoleError("");
     try {
-      const updated = await deleteRoleTag(roleName);
+      const updated = await deleteRoleTag(roleName, roleId);
       setRoleTags(updated);
       loadRoleCatalog();
       notify(`Đã xóa vai trò “${roleName}”.`);

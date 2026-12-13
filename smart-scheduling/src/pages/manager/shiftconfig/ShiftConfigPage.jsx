@@ -355,7 +355,7 @@ function RoleTagsTab({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onDelete(role)}
+                          onClick={() => onDelete(role, item.id)}
                           className="rounded p-1.5 text-rose-500 hover:bg-rose-50 hover:text-rose-700"
                           title="Xóa"
                         >

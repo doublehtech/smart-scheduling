@@ -305,7 +305,7 @@ export function useCreatedScheduleData({ showToast }) {
         if (!matchName && !matchId) return false;
       }
       if (roleFilter !== "all" && !(r.roles ? r.roles.includes(roleFilter) : r.role === roleFilter)) return false;
-      if (shiftFilter !== "all" && r.shiftId !== shiftFilter) return false;
+      if (shiftFilter !== "all" && String(r.shiftId) !== String(shiftFilter) && String(r.caMauId) !== String(shiftFilter)) return false;
       return true;
     });
   }, [allAssignments, keyword, roleFilter, shiftFilter]);
@@ -319,9 +319,11 @@ export function useCreatedScheduleData({ showToast }) {
       }
       if (roleFilter !== "all" && !(emp.roles ? emp.roles.includes(roleFilter) : emp.role === roleFilter)) return false;
       if (shiftFilter !== "all") {
-        const hasShift = days.some(
-          (d) => schedules[`${shiftFilter}_${d.id}`]?.assigned?.some((e) => e.id === emp.id)
-        );
+        const hasShift = Object.entries(schedules).some(([k, cell]) => {
+          if (!cell?.assigned?.some((e) => e.id === emp.id)) return false;
+          const [sId] = k.split("_");
+          return String(sId) === String(shiftFilter) || String(cell.caMauId) === String(shiftFilter);
+        });
         if (!hasShift) return false;
       }
       return true;
