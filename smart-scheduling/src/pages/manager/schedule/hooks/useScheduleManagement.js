@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { getEmployees } from "../../../../services/employeeService";
 import {
-  employeeRoster,
   initialConstraints,
   initialShiftDemands,
   saveSchedules,
@@ -13,6 +13,8 @@ import {
   saveScheduleDemand,
   generateScheduleORTools,
   getWeeklySchedule,
+  addScheduleAssignment,
+  removeScheduleAssignment,
   confirmWeeklySchedule,
 } from "../scheduleShared";
 import { mondayOf, addDays, toISO, getNow } from "../../../../lib/dateUtils";
@@ -344,6 +346,22 @@ export function useScheduleManagement() {
     };
   }, [currentWeekMonday]);
 
+  const [realEmployees, setRealEmployees] = useState([]);
+
+  useEffect(() => {
+    let mounted = true;
+    getEmployees({ per_page: 200 })
+      .then((res) => {
+        if (!mounted) return;
+        const list = Array.isArray(res?.items) ? res.items : Array.isArray(res) ? res : [];
+        setRealEmployees(list);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const [editEmployeesList, setEditEmployeesList] = useState([]);
   const [showAddEmployeeDropdown, setShowAddEmployeeDropdown] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -394,18 +412,50 @@ export function useScheduleManagement() {
     setShowAddEmployeeDropdown(false);
   };
 
-  const handleSaveEditShift = () => {
+  const handleSaveEditShift = async () => {
     if (isConfirmedState) {
       alert("Lịch tuần này đã được xác nhận chính thức, không thể chỉnh sửa.");
       setActiveModal(null);
       return;
     }
-    setSchedules((prev) => {
-      const next = { ...prev, [selectedShiftKey]: { ...prev[selectedShiftKey], assigned: editEmployeesList } };
-      saveSchedules(next);
-      return next;
-    });
-    setActiveModal(null);
+
+    const cell = schedules[selectedShiftKey] || {};
+    const oldList = Array.isArray(cell.assigned) ? cell.assigned : [];
+    const removed = oldList.filter((o) => !editEmployeesList.some((n) => n.id === o.id));
+    const added = editEmployeesList.filter((n) => !oldList.some((o) => o.id === n.id));
+    const shiftId =
+      cell.caMauId ??
+      cell.demand?.caMauId ??
+      { morning: 1, afternoon: 2, evening: 3 }[cell.shiftId] ??
+      selectedInfo?.demand?.caMauId ??
+      selectedInfo?.shiftId;
+    const date = cell.date ?? selectedInfo?.day?.iso;
+
+    try {
+      for (const emp of removed) {
+        if (emp.phan_cong_ca_id) {
+          await removeScheduleAssignment(emp.phan_cong_ca_id);
+        }
+      }
+      for (const emp of added) {
+        await addScheduleAssignment({ date, shiftId, employeeId: emp.id });
+      }
+
+      const weeklyRes = await getWeeklySchedule(currentWeekMonday);
+      if (weeklyRes && weeklyRes.has_schedule && weeklyRes.schedules) {
+        setSchedules(weeklyRes.schedules);
+        saveSchedules(weeklyRes.schedules);
+      } else {
+        setSchedules((prev) => {
+          const next = { ...prev, [selectedShiftKey]: { ...prev[selectedShiftKey], assigned: editEmployeesList } };
+          saveSchedules(next);
+          return next;
+        });
+      }
+      setActiveModal(null);
+    } catch (err) {
+      alert(err?.response?.data?.message || err?.message || "Không thể lưu thay đổi phân công ca.");
+    }
   };
 
   const handleConfirmSchedule = async () => {
@@ -496,7 +546,7 @@ export function useScheduleManagement() {
     generationSuccess,
     selectedInfo,
     uniqueEmployeesCount,
-    employeeRoster,
+    employeeRoster: realEmployees,
     isSavingDemand,
     saveSuccess,
     handleCellClick,

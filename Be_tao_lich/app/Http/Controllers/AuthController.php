@@ -57,7 +57,7 @@ class AuthController extends Controller
         $taiKhoan = null;
 
         // 1. Kiểm tra nếu người dùng nhập Mã nhân viên (VD: NV018, nv018, NV001...)
-        if (preg_match('/^NV([0-9]+)$/i', $loginInput, $matches)) {
+        if (preg_match('/^NV([0-9]{3,})$/i', $loginInput, $matches)) {
             $nhanVienId = (int) $matches[1];
             $nhanVien = NhanVien::find($nhanVienId);
 

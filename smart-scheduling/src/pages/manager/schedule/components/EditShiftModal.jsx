@@ -20,7 +20,12 @@ export default function EditShiftModal({
   if (!selectedInfo) return null;
 
   const availableCandidates = employeeRoster.filter(
-    (cand) => !editEmployeesList.some((e) => e.id === cand.id) && cand.status === "Đang làm việc"
+    (cand) =>
+      !editEmployeesList.some((e) => e.id === cand.id) &&
+      (cand.status === "Đang làm việc" || cand.status === "active" || cand.status === "ACTIVE") &&
+      cand.vai_tro !== "MANAGER" &&
+      cand.role !== "Quản lý" &&
+      !(Array.isArray(cand.roles) && cand.roles.includes("Quản lý"))
   );
 
   return (
@@ -38,7 +43,7 @@ export default function EditShiftModal({
             <div className="mt-0.5 text-xs text-slate-600">
               Cần:{" "}
               <span className="font-semibold text-[#0F172A]">
-                {selectedInfo.demand.phucVu} Phục vụ + {selectedInfo.demand.phaChe} Pha chế ({selectedInfo.demand.total} người)
+                {selectedInfo.demand.phucVu || 0} Phục vụ + {selectedInfo.demand.phaChe || 0} Pha chế + {selectedInfo.demand.thuNgan || 0} Thu ngân ({selectedInfo.demand.total} người)
               </span>
             </div>
           </div>
