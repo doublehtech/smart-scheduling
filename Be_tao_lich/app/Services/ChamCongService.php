@@ -296,12 +296,44 @@ class ChamCongService
      */
     private function luuAnhCheckIn(UploadedFile $anh, Carbon $now): string
     {
+        $ext = strtolower((string)$anh->extension());
+        $ext = $ext === 'png' ? 'png' : 'jpg';
+        $uuid = Str::uuid()->toString();
+        $fileName = $uuid . '.' . $ext;
+
+        $cloudName = (string)config('services.cloudinary.cloud_name', '');
+        $apiKey = (string)config('services.cloudinary.api_key', '');
+        $apiSecret = (string)config('services.cloudinary.api_secret', '');
+
+        if (!app()->environment('testing') && $cloudName !== '' && $apiKey !== '' && $apiSecret !== '') {
+            try {
+                $folder = trim((string)config('services.cloudinary.folder', 'smart-scheduling/cham-cong'), '/') . '/' . $now->format('Y/m');
+                $timestamp = time();
+                $paramsToSign = "folder={$folder}&public_id={$uuid}&timestamp={$timestamp}";
+                $signature = sha1($paramsToSign . $apiSecret);
+
+                $response = \Illuminate\Support\Facades\Http::timeout(15)
+                    ->attach('file', file_get_contents($anh->getRealPath()), $fileName)
+                    ->post("https://api.cloudinary.com/v1_1/{$cloudName}/image/upload", [
+                        'api_key'   => $apiKey,
+                        'timestamp' => $timestamp,
+                        'folder'    => $folder,
+                        'public_id' => $uuid,
+                        'signature' => $signature,
+                    ]);
+
+                if ($response->successful() && !empty($response->json('secure_url'))) {
+                    return (string)$response->json('secure_url');
+                }
+                \Illuminate\Support\Facades\Log::warning('Cloudinary upload failed, fallback to local: ' . $response->body());
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Cloudinary upload exception, fallback to local: ' . $e->getMessage());
+            }
+        }
+
         $disk = (string)config('chamcong.photo_disk', 'local');
         $baseDir = trim((string)config('chamcong.photo_dir', 'cham-cong'), '/');
         $subDir = $baseDir . '/' . $now->format('Y/m');
-        $ext = strtolower((string)$anh->extension());
-        $ext = $ext === 'png' ? 'png' : 'jpg';
-        $fileName = Str::uuid()->toString() . '.' . $ext;
 
         return Storage::disk($disk)->putFileAs($subDir, $anh, $fileName);
     }
@@ -364,6 +396,9 @@ class ChamCongService
         }
         $disk = (string)config('chamcong.photo_disk', 'local');
         if (!empty($cc->anh_vao)) {
+            if (str_starts_with($cc->anh_vao, 'http://') || str_starts_with($cc->anh_vao, 'https://')) {
+                return 'available';
+            }
             return Storage::disk($disk)->exists($cc->anh_vao) ? 'available' : 'expired';
         }
         // Bản ghi đã từng check-in qua hệ thống GPS mới nhưng anh_vao bị xóa sau 30 ngày -> hết hạn lưu
@@ -1668,6 +1703,14 @@ class ChamCongService
                 'status'  => 404,
                 'code'    => 'NO_PHOTO',
                 'message' => 'Không có ảnh check-in.',
+            ];
+        }
+
+        if (!empty($cc->anh_vao) && (str_starts_with($cc->anh_vao, 'http://') || str_starts_with($cc->anh_vao, 'https://'))) {
+            return [
+                'ok'     => true,
+                'status' => 200,
+                'url'    => $cc->anh_vao,
             ];
         }
 

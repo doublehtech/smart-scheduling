@@ -166,6 +166,10 @@ class ChamCongController extends Controller
                 ], $res['status']);
             }
 
+            if (!empty($res['url'])) {
+                return redirect()->away($res['url']);
+            }
+
             return response()->file($res['path'], [
                 'Cache-Control' => 'private, no-store, max-age=0',
             ]);
